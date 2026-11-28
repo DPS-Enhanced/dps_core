@@ -1,0 +1,92 @@
+# dps_core
+
+The DPS service layer, for Qbox servers on FiveM for GTAV Enhanced.
+
+## What it is for
+
+A DPS resource often needs something another script provides: a dispatch board, vehicle keys, the
+inventory, fuel. If each resource names that script itself, then changing the script means
+changing every resource.
+
+`dps_core` is the one place that names them. A resource asks `dps_core`, and `dps_core` asks
+whichever script is underneath.
+
+```lua
+-- Instead of naming an MDT, a keys script, an inventory and a fuel script:
+exports.dps_core:Dispatch({ code = '10-31', type = 'Store robbery', priority = 2, coords = coords })
+exports.dps_core:GiveKeys(source, vehicle)
+exports.dps_core:AddItem(source, 'water', 2)
+local fuel = exports.dps_core:GetFuel(vehicle)
+```
+
+It is not a framework. The framework is [Qbox](https://github.com/Qbox-project). This sits on top.
+
+## What is underneath today
+
+| Service | Script underneath | If that script is not running |
+|---|---|---|
+| Dispatch | [sd-phone](https://github.com/Samuels-Development/sd-phone), its MDT call board | The call is dropped. `Dispatch` returns `nil`. |
+| Vehicle keys | [qbx_vehiclekeys](https://github.com/Qbox-project/qbx_vehiclekeys) | Returns `false` |
+| Items | [ox_inventory](https://github.com/overextended/ox_inventory) | Returns `false`, or `0` for a count |
+| Fuel | [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
+
+Every service is optional. A resource never breaks because a server chose not to run one.
+
+## Install
+
+1. Put this folder in your server's `resources`.
+2. `ensure dps_core` after `qbx_core`, and before the DPS resources that use it.
+3. Look for this line in the console. It tells you which services have a script behind them:
+
+```
+[dps_core] v0.1.0 ready: dispatch on (sd-phone), keys off, items on (ox_inventory), fuel on (ox_fuel)
+```
+
+Needs `ox_lib` and `qbx_core`.
+
+## The calls
+
+### Server
+
+| Call | Returns | What it does |
+|---|---|---|
+| `Dispatch(call)` | call id, or `nil` | Raises a call on the dispatch board |
+| `GiveKeys(source, vehicle, quiet?)` | `true` or `false` | Gives a player the keys to a vehicle |
+| `RemoveKeys(source, vehicle, quiet?)` | `true` or `false` | Takes them away |
+| `HasKeys(source, vehicle)` | `true` or `false` | Does the player hold the keys? |
+| `AddItem(source, item, count?, metadata?)` | `true` or `false` | Gives an item. `false` if they cannot carry it. |
+| `RemoveItem(source, item, count?, metadata?)` | `true` or `false` | Takes an item |
+| `CountItem(source, item)` | a number | How many they hold |
+| `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
+| `SetFuel(vehicle, amount)` | `true` or `false` | Sets it |
+| `Services()` | a table | Which services have a script behind them |
+
+`vehicle` is always the vehicle entity.
+
+**A dispatch call:**
+
+| Field | Meaning |
+|---|---|
+| `code` | A short code for the board, for example `'10-31'` |
+| `type` | What happened, in a few words |
+| `priority` | 1 is the most urgent |
+| `location` | Street or place name |
+| `coords` | Where it is |
+| `suspect`, `weapon` | Optional detail |
+
+`Dispatch` is for alerts a server script decides on by itself. If a client asked for the alert,
+check it in your own script first. What goes in is believed.
+
+### Client
+
+| Call | Returns | What it does |
+|---|---|---|
+| `HasKeys(vehicle)` | `true` or `false` | Does this player hold the keys? |
+| `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
+| `SetFuel(vehicle, amount)` | `true` or `false` | Sets it, for a vehicle this player controls |
+
+Keys, items and dispatch can only be changed from the server, on purpose.
+
+## Change what is underneath
+
+Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for each service.
