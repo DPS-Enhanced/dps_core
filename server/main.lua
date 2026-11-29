@@ -28,6 +28,20 @@ end
 -- Dispatch
 -- ---------------------------------------------------------------------------------------------
 
+---The text fields of a call, and the most characters each may have.
+local TEXT_FIELDS <const> = { code = 12, type = 64, location = 120, suspect = 120, weapon = 60, direction = 60 }
+
+---Cuts text down to letters, digits, spaces and a little plain punctuation.
+---@param text any
+---@param limit integer
+---@return string? clean nil when nothing usable is left
+local function cleanText(text, limit)
+    if type(text) ~= 'string' then return nil end
+
+    local clean = text:gsub("[^%w%s,%.%-'#/:!%?%(%)]", ''):gsub('%s+', ' '):gsub('^ ', ''):sub(1, limit)
+    return clean:find('%w') and clean or nil
+end
+
 ---Raises a call on the dispatch board.
 ---
 ---Only for alerts a server script decides on by itself. Anything a client asked for must be
@@ -38,15 +52,42 @@ end
 ---  priority  1 is the most urgent
 ---  location  street or place name
 ---  coords    where it is
+---  domain    'ems' for the medical board. Anything else goes to the police board.
 ---@return string? callId nil when there is no dispatch board, or the call was unusable
 exports('Dispatch', function(call)
     if type(call) ~= 'table' or not has('dispatch') then return nil end
 
+    -- A copy, so the caller's table is not changed, with every piece of text cut down to plain
+    -- characters. Text on a call often began in a player's game (a street name, a typed message)
+    -- and ends on a dispatcher's screen, so nothing a screen could read as markup gets through.
+    local clean = {}
+    for key, value in pairs(call) do clean[key] = value end
+    for field, limit in pairs(TEXT_FIELDS) do
+        clean[field] = cleanText(call[field], limit)
+    end
+
+    -- A vector does not survive the trip to every dispatch board. A plain table does.
+    local coords = call.coords
+    if coords then
+        local okCoords, x, y, z = pcall(function() return coords.x, coords.y, coords.z end)
+        clean.coords = okCoords and tonumber(x) and tonumber(y)
+            and { x = x + 0.0, y = y + 0.0, z = (tonumber(z) or 0.0) + 0.0 } or nil
+    end
+
     local ok, callId = pcall(function()
-        return exports[PROVIDER.dispatch]:mdtCreateCall(call)
+        return exports[PROVIDER.dispatch]:mdtCreateCall(clean)
     end)
 
     return ok and callId or nil
+end)
+
+---The same cleaning Dispatch does, for a script that also shows the text somewhere else, such as
+---in a notice to officers.
+---@param text any
+---@param limit integer? the most characters to keep. Default 120.
+---@return string? clean nil when nothing usable is left
+exports('CleanText', function(text, limit)
+    return cleanText(text, limit or 120)
 end)
 
 -- ---------------------------------------------------------------------------------------------

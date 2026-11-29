@@ -52,6 +52,7 @@ Needs `ox_lib` and `qbx_core`.
 | Call | Returns | What it does |
 |---|---|---|
 | `Dispatch(call)` | call id, or `nil` | Raises a call on the dispatch board |
+| `CleanText(text, limit?)` | text, or `nil` | Cuts text down to plain characters, the way `Dispatch` does |
 | `GiveKeys(source, vehicle, quiet?)` | `true` or `false` | Gives a player the keys to a vehicle |
 | `RemoveKeys(source, vehicle, quiet?)` | `true` or `false` | Takes them away |
 | `HasKeys(source, vehicle)` | `true` or `false` | Does the player hold the keys? |
@@ -73,11 +74,17 @@ Needs `ox_lib` and `qbx_core`.
 | `type` | What happened, in a few words |
 | `priority` | 1 is the most urgent |
 | `location` | Street or place name |
-| `coords` | Where it is |
+| `coords` | Where it is. A vector or a plain table. |
 | `suspect`, `weapon` | Optional detail |
+| `domain` | `'ems'` for the medical board. Anything else goes to the police board. |
 
 `Dispatch` is for alerts a server script decides on by itself. If a client asked for the alert,
-check it in your own script first. What goes in is believed.
+check it in your own script first: who is asking, how often, and where they really are.
+
+**Text is cleaned for you.** Every text field is cut down to letters, digits, spaces and plain
+punctuation, and to a set length, before it reaches the board. Text on a call often began in a
+player's game, such as a street name or a typed message, and ends on a dispatcher's screen. Use
+`CleanText` when you show the same words somewhere else too.
 
 ### Client
 
