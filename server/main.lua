@@ -14,6 +14,8 @@ local PROVIDER <const> = {
     keys = 'qbx_vehiclekeys',
     items = 'ox_inventory',
     fuel = 'ox_fuel',
+    -- dps_medical answers to this name. The state names it uses are in shared/injuries.lua.
+    injuries = 'qbx_medical',
 }
 
 ---@param service string a key of PROVIDER
@@ -170,6 +172,21 @@ exports('SetFuel', function(vehicle, amount)
 end)
 
 -- ---------------------------------------------------------------------------------------------
+-- Injuries
+-- ---------------------------------------------------------------------------------------------
+
+---What is wrong with a player: alive, downed or dead, how badly they bleed, and which body
+---parts are hurt.
+---
+---Read only. Nothing here changes a player's health: that stays with the medical script.
+---@param source integer
+---@return DpsInjuries? injuries nil when there is no medical script, or no such player
+exports('GetInjuries', function(source)
+    if not has('injuries') or not GetPlayerName(source) then return nil end
+    return ReadInjuries(Player(source).state)
+end)
+
+-- ---------------------------------------------------------------------------------------------
 
 ---Which services have a running script behind them. For a resource that wants to say so, and
 ---for the boot line below.
@@ -185,7 +202,7 @@ CreateThread(function()
     Wait(5000)
 
     local parts = {}
-    for _, service in ipairs({ 'dispatch', 'keys', 'items', 'fuel' }) do
+    for _, service in ipairs({ 'dispatch', 'keys', 'items', 'fuel', 'injuries' }) do
         parts[#parts + 1] = ('%s %s'):format(service, has(service) and ('^2on^7 (%s)'):format(PROVIDER[service]) or '^3off^7')
     end
 
