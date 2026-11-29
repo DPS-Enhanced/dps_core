@@ -5,7 +5,7 @@ lua54 'yes'
 name 'dps_core'
 author 'DPS Enhanced'
 description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel and read injuries, so DPS resources never name the script underneath.'
-version '0.2.1'
+version '0.3.0'
 repository 'https://github.com/DPS-Enhanced/dps_core'
 license 'GPL-3.0-or-later'
 

@@ -62,9 +62,37 @@ Needs `ox_lib` and `qbx_core`.
 | `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it |
 | `GetInjuries(source)` | a table, or `nil` | What is wrong with a player. Read only. |
+| `Report(kind, data?)` | `true` or `false` | Says that something happened. See "Reports". |
+| `RecentReports(kind?, limit?)` | a list | The latest reports, newest last |
 | `Services()` | a table | Which services have a script behind them |
 
 `vehicle` is always the vehicle entity.
+
+**Reports.** A resource says what happened, once, and does not care who listens:
+
+```lua
+exports.dps_core:Report('police.fine', { officer = 'ABC12345', citizen = 'XYZ98765', amount = 250, reason = 'Speeding' })
+```
+
+Anything that wants to know listens on the server:
+
+```lua
+AddEventHandler('dps_core:report', function(report)
+    -- report.kind  'police.fine'
+    -- report.at    when, as os.time()
+    -- report.from  the resource that reported it
+    -- report.data  the details
+end)
+```
+
+- `kind` is `area.event` in lower case. Anything else is refused.
+- `data` is a flat table of text, numbers, true or false, and positions. Text is cleaned the way
+  `Dispatch` cleans it. Anything else is dropped. At most 24 fields.
+- It is a plain server event. **A player's game cannot fire it.**
+- The last 200 reports are kept in memory, for a script that starts late. A restart clears them.
+  Nothing is written to the database: a script that wants a lasting record listens and keeps its
+  own.
+- `Report` is for a server script, about something it has already checked and done.
 
 **A dispatch call:**
 

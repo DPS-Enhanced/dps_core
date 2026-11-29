@@ -228,6 +228,90 @@ exports('GetInjuries', function(source)
 end)
 
 -- ---------------------------------------------------------------------------------------------
+-- Reports: "this happened"
+-- ---------------------------------------------------------------------------------------------
+--
+-- A DPS resource says what happened, once, and does not care who listens. A records screen, a
+-- log or a jail script can each listen for the event below, and the resource that reported
+-- never has to change.
+--
+-- The event is a plain server event, not a net event: a player's game cannot fire it.
+
+---How many reports are kept in memory, for a script that starts late and wants the recent ones.
+local REPORTS_KEPT <const> = 200
+---The most fields one report may carry, and the longest a text field may be.
+local REPORT_FIELDS <const> = 24
+local REPORT_TEXT <const> = 200
+
+---@type { kind: string, at: integer, from: string, data: table }[]
+local reports = {}
+
+---One value of a report, made safe to pass on. Text is cleaned, numbers and booleans are
+---kept, a vector becomes a plain table, and anything else is dropped.
+---@param value any
+---@return any
+local function reportValue(value)
+    local kind = type(value)
+
+    if kind == 'string' then return cleanText(value, REPORT_TEXT) end
+    if kind == 'boolean' then return value end
+    if kind == 'number' then return (value == value and math.abs(value) ~= math.huge) and value or nil end
+    if kind == 'vector3' or kind == 'vector4' then return { x = value.x, y = value.y, z = value.z } end
+end
+
+---Reports that something happened.
+---
+---Only for a server script, about something it has already checked and done. What goes in is
+---believed.
+---@param kind string what happened, as 'area.event' in lower case, for example 'police.fine'
+---@param data table<string, string | number | boolean | vector3>? flat details. Text is cleaned.
+---@return boolean reported false when the kind is not usable
+exports('Report', function(kind, data)
+    if type(kind) ~= 'string' or not kind:match('^[a-z][a-z_]*%.[a-z][a-z_]*$') or #kind > 48 then return false end
+
+    local clean, count = {}, 0
+    if type(data) == 'table' then
+        for key, value in pairs(data) do
+            if count >= REPORT_FIELDS then break end
+            if type(key) == 'string' and key:match('^[%a_][%w_]*$') and #key <= 32 then
+                local safe = reportValue(value)
+                if safe ~= nil then
+                    clean[key] = safe
+                    count += 1
+                end
+            end
+        end
+    end
+
+    local report = { kind = kind, at = os.time(), from = GetInvokingResource() or 'dps_core', data = clean }
+
+    reports[#reports + 1] = report
+    if #reports > REPORTS_KEPT then table.remove(reports, 1) end
+
+    TriggerEvent('dps_core:report', report)
+    return true
+end)
+
+---The most recent reports, newest last. Kept in memory only: a restart clears them.
+---@param kind string? only this kind, or only this area when it ends in a dot, e.g. 'police.'
+---@param limit integer? how many at most. 50 when left out.
+---@return { kind: string, at: integer, from: string, data: table }[]
+exports('RecentReports', function(kind, limit)
+    limit = math.max(1, math.min(tonumber(limit) or 50, REPORTS_KEPT))
+
+    local found = {}
+    for i = #reports, 1, -1 do
+        local report = reports[i]
+        if not kind or report.kind == kind or (kind:sub(-1) == '.' and report.kind:sub(1, #kind) == kind) then
+            table.insert(found, 1, report)
+            if #found >= limit then break end
+        end
+    end
+
+    return found
+end)
+
+-- ---------------------------------------------------------------------------------------------
 
 ---Which services have a running script behind them. For a resource that wants to say so, and
 ---for the boot line below.
