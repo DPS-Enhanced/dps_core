@@ -20,6 +20,42 @@ exports('GetFuel', function(vehicle)
     return Entity(vehicle).state.fuel or GetVehicleFuelLevel(vehicle) or 0.0
 end)
 
+-- ---------------------------------------------------------------------------------------------
+-- Injuries
+-- ---------------------------------------------------------------------------------------------
+
+---What is wrong with this player. Same table the server export returns.
+---@return DpsInjuries? injuries nil when there is no medical script running
+exports('GetInjuries', function()
+    if GetResourceState('qbx_medical') ~= 'started' then return nil end
+    return ReadInjuries(LocalPlayer.state)
+end)
+
+-- Tell other scripts when this player's injuries change, so a screen can update at once and
+-- does not have to keep asking. Several values often change in the same moment (a hit sets a
+-- limb and starts a bleed), so the event waits one frame and fires once.
+local pending = false
+
+local function injuriesChanged()
+    if pending then return end
+    pending = true
+
+    SetTimeout(0, function()
+        pending = false
+        TriggerEvent('dps_core:injuriesChanged', ReadInjuries(LocalPlayer.state))
+    end)
+end
+
+CreateThread(function()
+    local bag = ('player:%s'):format(cache.serverId)
+
+    for i = 1, #InjuryStateKeys do
+        AddStateBagChangeHandler(InjuryStateKeys[i], bag, injuriesChanged)
+    end
+end)
+
+-- ---------------------------------------------------------------------------------------------
+
 ---Sets a vehicle's fuel. Only takes effect for a vehicle this client controls, which is the
 ---same rule ox_fuel follows.
 ---@param vehicle integer the vehicle entity

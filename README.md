@@ -29,6 +29,7 @@ It is not a framework. The framework is [Qbox](https://github.com/Qbox-project).
 | Vehicle keys | [qbx_vehiclekeys](https://github.com/Qbox-project/qbx_vehiclekeys) | Returns `false` |
 | Items | [ox_inventory](https://github.com/overextended/ox_inventory) | Returns `false`, or `0` for a count |
 | Fuel | [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
+| Injuries | [dps_medical](https://github.com/DPS-Enhanced/dps_medical), or the Qbox `qbx_medical` it is a port of | Returns `nil` |
 
 Every service is optional. A resource never breaks because a server chose not to run one.
 
@@ -39,7 +40,7 @@ Every service is optional. A resource never breaks because a server chose not to
 3. Look for this line in the console. It tells you which services have a script behind them:
 
 ```
-[dps_core] v0.1.0 ready: dispatch on (sd-phone), keys off, items on (ox_inventory), fuel on (ox_fuel)
+[dps_core] v0.2.0 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
 ```
 
 Needs `ox_lib` and `qbx_core`.
@@ -59,6 +60,7 @@ Needs `ox_lib` and `qbx_core`.
 | `CountItem(source, item)` | a number | How many they hold |
 | `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it |
+| `GetInjuries(source)` | a table, or `nil` | What is wrong with a player. Read only. |
 | `Services()` | a table | Which services have a script behind them |
 
 `vehicle` is always the vehicle entity.
@@ -85,7 +87,31 @@ check it in your own script first. What goes in is believed.
 | `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it, for a vehicle this player controls |
 
+| `GetInjuries()` | a table, or `nil` | What is wrong with this player |
+
 Keys, items and dispatch can only be changed from the server, on purpose.
+
+**What `GetInjuries` returns:**
+
+```lua
+{
+    state = 'alive',          -- 'alive', 'laststand' or 'dead'
+    bleed = 2,                -- 0 is none, 4 is heavy
+    parts = { LLEG = 3 },     -- body part -> how bad, 1 is sore, 4 is severe. Unhurt parts are absent.
+    count = 1,                -- how many parts are hurt
+}
+```
+
+Body parts: `HEAD`, `NECK`, `SPINE`, `UPPER_BODY`, `LOWER_BODY`, `LARM`, `LHAND`, `LFINGER`, `LLEG`,
+`LFOOT`, `RARM`, `RHAND`, `RFINGER`, `RLEG`, `RFOOT`.
+
+A client script that draws injuries can listen and not keep asking:
+
+```lua
+AddEventHandler('dps_core:injuriesChanged', function(injuries)
+    -- the same table as above, for this player
+end)
+```
 
 ## Change what is underneath
 
