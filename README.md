@@ -81,6 +81,50 @@ exports.dps_core:Unstick()
 A screen from a script that does not listen for the event keeps its focus. For those, F10 still
 closes the ox_lib screens and unfreezes the player.
 
+## The troubleshooting log
+
+One way for every DPS script and screen to say what it is doing, so a fault can be read and not
+guessed at. A line goes to two places: the player's **F8** console, and the server log.
+
+**It is off until you turn it on.** In `server.cfg`, or typed in the server console while the
+server runs:
+
+```
+setr dps:log 1      # on: every line is written
+setr dps:log 0      # off, the default: only warnings and errors are written
+```
+
+While it is on, `dps_core` also logs every time any screen takes the keyboard, and when it is
+given back, with how long it was held. It asks the game, so this covers every script, not only
+DPS ones.
+
+```
+[dps_core] a screen took the keyboard (in a vehicle: yes, pause menu: closed)
+[dps_core] the keyboard was given back after 4.2 s
+```
+
+In the server log the same line shows which player it came from:
+
+```
+[log] player 1 [dps_core] a screen took the keyboard (in a vehicle: yes, pause menu: closed)
+```
+
+**`/dpsstate`** prints who holds the keyboard right now and the last 25 lines. It can be typed
+in the F8 console while a screen holds the keyboard. It only prints. It changes nothing.
+
+**For a script.** On a player's game or on the server:
+
+```lua
+exports.dps_core:Log('the garage menu opened')
+exports.dps_core:Log('no parking spots came back', 'warn')
+exports.dps_core:Log('could not read the vehicle list', 'error')
+```
+
+- The script's name is added by `dps_core`. A script cannot write under another script's name.
+- A line is cut to 300 plain characters.
+- The server takes at most 20 lines in ten seconds from one player, so a fault that repeats
+  every frame cannot flood the server log. The F8 console still gets every line.
+
 ## The calls
 
 ### Server
