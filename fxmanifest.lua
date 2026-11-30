@@ -4,8 +4,8 @@ lua54 'yes'
 
 name 'dps_core'
 author 'DPS Enhanced'
-description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel and read injuries, so DPS resources never name the script underneath.'
-version '0.3.0'
+description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel, read injuries, report what happened and keep a department account, so DPS resources never name the script underneath.'
+version '0.4.0'
 repository 'https://github.com/DPS-Enhanced/dps_core'
 license 'GPL-3.0-or-later'
 
@@ -14,7 +14,10 @@ shared_scripts {
     'shared/injuries.lua',
 }
 
-server_script 'server/main.lua'
+server_scripts {
+    'server/main.lua',
+    'server/accounts.lua',
+}
 client_script 'client/main.lua'
 
 dependencies {

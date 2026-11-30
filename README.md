@@ -64,9 +64,32 @@ Needs `ox_lib` and `qbx_core`.
 | `GetInjuries(source)` | a table, or `nil` | What is wrong with a player. Read only. |
 | `Report(kind, data?)` | `true` or `false` | Says that something happened. See "Reports". |
 | `RecentReports(kind?, limit?)` | a list | The latest reports, newest last |
+| `AccountAdd(name, amount, reason?, by?)` | `true` or `false` | Pays money into a department's account |
+| `AccountRemove(name, amount, reason?, by?)` | `true` or `false` | Takes money out. `false` if it does not hold that much. |
+| `AccountBalance(name)` | a number, or `nil` | What an account holds |
 | `Services()` | a table | Which services have a script behind them |
 
 `vehicle` is always the vehicle entity.
+
+**Accounts.** Money that belongs to a department or a business, not to a person: the police
+account that fines are paid into, a hospital's, a city's.
+
+```lua
+exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
+```
+
+- `name` is lower case letters, digits and underscores. A job name fits. An account is made the
+  first time money is paid into it.
+- `amount` is whole money, from 1 to 10,000,000.
+- Taking money out checks the balance and takes it in one step in the database, so two calls at
+  once cannot both succeed.
+- Every movement is written to a ledger, `dps_account_ledger`, with the reason, who caused it and
+  which resource asked. It is also reported as `account.deposit` or `account.withdraw`.
+- It is for a server script, about money it has already checked and taken. **A player's game
+  cannot reach it.**
+- It needs `oxmysql`. Without it every call returns `false` and nothing else happens.
+- The balance is kept here, in `dps_accounts`. A server that later runs a banking script changes
+  one file in this resource, and every script that pays a department carries on.
 
 **Reports.** A resource says what happened, once, and does not care who listens:
 
