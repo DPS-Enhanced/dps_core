@@ -299,6 +299,16 @@ nothing and has no loop: the HUD shows the code under the street, and any script
 local postal = exports.dps_core:PostalAt(coords)
 ```
 
+**For players:**
+
+| Command | What it does |
+|---|---|
+| `/postal 8094` | Sets the GPS to that postal |
+| `/postal` | Clears it |
+
+It sets the game's own waypoint. So the game draws the route on the minimap, the HUD's waypoint
+mark points at it, and it clears on arrival. What it says comes as a notification.
+
 **The codes are the OCRP set**, 865 of them, which is the set drawn on the postal maps most
 cities use. To use a different set, replace `data/postals.json` with a file of the same shape:
 

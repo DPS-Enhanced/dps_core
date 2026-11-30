@@ -34,3 +34,49 @@ end)
 exports('PostalSpot', function(code)
     return PostalSpot(code)
 end)
+
+-- ---------------------------------------------------------------------------------------------
+-- /postal 8094    sets the GPS to that postal
+-- /postal         clears it
+-- ---------------------------------------------------------------------------------------------
+--
+-- It uses the game's own waypoint. So the route is drawn on the minimap by the game, the HUD's
+-- waypoint mark points at it, and the game clears it on arrival. Nothing extra is drawn and
+-- nothing loops. What it says goes through the city's notifications.
+
+---@param title string
+---@param kind 'success' | 'inform' | 'error'
+local function say(title, kind)
+    lib.notify({ id = 'dps_postal', title = title, type = kind, duration = 3000 })
+end
+
+RegisterCommand('postal', function(_, args)
+    local code = args[1]
+
+    if not code or code == '' then
+        if IsWaypointActive() then
+            SetWaypointOff()
+            say('Route cleared', 'inform')
+        else
+            say('Type a postal, such as /postal 8094', 'inform')
+        end
+        return
+    end
+
+    -- Only what a postal can be made of, and a sensible length.
+    code = code:gsub('[^%w]', ''):sub(1, 8)
+
+    local spot = PostalSpot(code)
+    if not spot then
+        say(('No postal %s'):format(code), 'error')
+        return
+    end
+
+    SetNewWaypoint(spot.x, spot.y)
+    say(('Route set to postal %s'):format(code), 'success')
+end, false)
+
+-- The command box shows this beside the command as the player types.
+TriggerEvent('chat:addSuggestion', '/postal', 'Set the GPS to a postal. No number clears it.', {
+    { name = 'postal', help = 'The postal code, such as 8094' },
+})
