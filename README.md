@@ -43,8 +43,43 @@ Every service is optional. A resource never breaks because a server chose not to
 [dps_core] v0.2.0 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
 ```
 
-Needs `ox_lib`, `qbx_core` and [dps_hud](https://github.com/DPS-Enhanced/dps_hud). Start
-`dps_hud` before it.
+Needs `ox_lib` and `qbx_core`. If you run
+[dps_hud](https://github.com/DPS-Enhanced/dps_hud), start it before this.
+
+## The way out
+
+A screen that takes the keyboard can fail. Then a player cannot move, type or open the pause
+menu. This is the way out, and it does not depend on that screen working.
+
+| How | What it does |
+|---|---|
+| **F10** | Gives the keyboard and the mouse back, and unfreezes the player |
+| `/unstick` | The same. It can be typed in the **F8** console, which works even while a screen holds the keyboard. |
+
+A player can change the key in Settings, Key Bindings, FiveM.
+
+**Esc belongs to the open screen.** While any screen holds the keyboard, Esc never opens the
+pause menu behind it.
+
+**For a DPS script that takes the keyboard.** Keyboard focus belongs to the script that took it.
+One script cannot take it off another. So a script that ever calls `SetNuiFocus(true, ...)` must
+listen for this, and let go:
+
+```lua
+AddEventHandler('dps_core:unstick', function()
+    SetNuiFocus(false, false)
+    -- and close your screen
+end)
+```
+
+A script can also free the player itself, when its own screen fails:
+
+```lua
+exports.dps_core:Unstick()
+```
+
+A screen from a script that does not listen for the event keeps its focus. For those, F10 still
+closes the ox_lib screens and unfreezes the player.
 
 ## The calls
 
@@ -92,8 +127,9 @@ clocks, the glyph names and the rules are in the
 
 - `target` is one player or a list. Only the server can set another player's screen.
 - What a script sets belongs to it. It cannot change or clear another script's.
-- [dps_hud](https://github.com/DPS-Enhanced/dps_hud) is required. `dps_core` will not start
-  without it.
+- While [dps_hud](https://github.com/DPS-Enhanced/dps_hud) is not running, these calls show
+  nothing. `dps_core` still starts, because the way out lives here and must not go down with
+  the HUD.
 
 **Accounts.** Money that belongs to a department or a business, not to a person: the police
 account that fines are paid into, a hospital's, a city's.
@@ -172,6 +208,7 @@ player's game, such as a street name or a typed message, and ends on a dispatche
 | `HudClear(slot, id)` | `true` or `false` | Takes it away |
 
 | `GetInjuries()` | a table, or `nil` | What is wrong with this player |
+| `Unstick()` | nothing | Gives the keyboard and the mouse back, and unfreezes the player. See "The way out". |
 
 Keys, items and dispatch can only be changed from the server, on purpose.
 
