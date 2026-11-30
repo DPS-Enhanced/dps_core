@@ -41,7 +41,7 @@ local function unstick()
         SetPlayerControl(PlayerId(), true, 0)
     end
 
-    print('[dps_core] unstick: keyboard and mouse given back')
+    CoreLog('dps_core', 'unstick was used: keyboard and mouse given back')
 end
 
 RegisterCommand('unstick', unstick, false)
