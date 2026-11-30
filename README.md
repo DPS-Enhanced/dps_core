@@ -62,9 +62,60 @@ Needs `ox_lib` and `qbx_core`.
 | `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it |
 | `GetInjuries(source)` | a table, or `nil` | What is wrong with a player. Read only. |
+| `Report(kind, data?)` | `true` or `false` | Says that something happened. See "Reports". |
+| `RecentReports(kind?, limit?)` | a list | The latest reports, newest last |
+| `AccountAdd(name, amount, reason?, by?)` | `true` or `false` | Pays money into a department's account |
+| `AccountRemove(name, amount, reason?, by?)` | `true` or `false` | Takes money out. `false` if it does not hold that much. |
+| `AccountBalance(name)` | a number, or `nil` | What an account holds |
 | `Services()` | a table | Which services have a script behind them |
 
 `vehicle` is always the vehicle entity.
+
+**Accounts.** Money that belongs to a department or a business, not to a person: the police
+account that fines are paid into, a hospital's, a city's.
+
+```lua
+exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
+```
+
+- `name` is lower case letters, digits and underscores. A job name fits. An account is made the
+  first time money is paid into it.
+- `amount` is whole money, from 1 to 10,000,000.
+- Taking money out checks the balance and takes it in one step in the database, so two calls at
+  once cannot both succeed.
+- Every movement is written to a ledger, `dps_account_ledger`, with the reason, who caused it and
+  which resource asked. It is also reported as `account.deposit` or `account.withdraw`.
+- It is for a server script, about money it has already checked and taken. **A player's game
+  cannot reach it.**
+- It needs `oxmysql`. Without it every call returns `false` and nothing else happens.
+- The balance is kept here, in `dps_accounts`. A server that later runs a banking script changes
+  one file in this resource, and every script that pays a department carries on.
+
+**Reports.** A resource says what happened, once, and does not care who listens:
+
+```lua
+exports.dps_core:Report('police.fine', { officer = 'ABC12345', citizen = 'XYZ98765', amount = 250, reason = 'Speeding' })
+```
+
+Anything that wants to know listens on the server:
+
+```lua
+AddEventHandler('dps_core:report', function(report)
+    -- report.kind  'police.fine'
+    -- report.at    when, as os.time()
+    -- report.from  the resource that reported it
+    -- report.data  the details
+end)
+```
+
+- `kind` is `area.event` in lower case. Anything else is refused.
+- `data` is a flat table of text, numbers, true or false, and positions. Text is cleaned the way
+  `Dispatch` cleans it. Anything else is dropped. At most 24 fields.
+- It is a plain server event. **A player's game cannot fire it.**
+- The last 200 reports are kept in memory, for a script that starts late. A restart clears them.
+  Nothing is written to the database: a script that wants a lasting record listens and keeps its
+  own.
+- `Report` is for a server script, about something it has already checked and done.
 
 **A dispatch call:**
 
