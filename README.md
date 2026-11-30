@@ -30,6 +30,7 @@ It is not a framework. The framework is [Qbox](https://github.com/Qbox-project).
 | Items | [ox_inventory](https://github.com/overextended/ox_inventory) | Returns `false`, or `0` for a count |
 | Fuel | [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
 | Injuries | [dps_medical](https://github.com/DPS-Enhanced/dps_medical), or the Qbox `qbx_medical` it is a port of | Returns `nil` |
+| Postal codes | Nothing. `dps_core` does this itself, from `data/postals.json`. | Returns `nil` if that file is missing |
 
 Every service is optional. A resource never breaks because a server chose not to run one.
 
@@ -277,6 +278,38 @@ AddEventHandler('dps_core:injuriesChanged', function(injuries)
     -- the same table as above, for this player
 end)
 ```
+
+## Postal codes
+
+A postal is a short number for a spot on the map, such as 8094. Police, EMS and tow drivers
+call places by it.
+
+`dps_core` answers "what is the postal here?" by itself. No postal script is needed. It draws
+nothing and has no loop: the HUD shows the code under the street, and any script can ask.
+
+| Call | Where | Returns |
+|---|---|---|
+| `GetPostal()` | Client | The postal where this player is |
+| `GetPostal(source)` | Server | The postal where that player is |
+| `PostalAt(coords)` | Both | The nearest postal to any place, and how far its point is in metres |
+| `PostalSpot(code)` | Both | Where a postal is, as a `vector2`, for setting a route to it. `nil` if there is no such code. |
+
+```lua
+-- Server: stamp a dispatch call with where it happened.
+local postal = exports.dps_core:PostalAt(coords)
+```
+
+**The codes are the OCRP set**, 865 of them, which is the set drawn on the postal maps most
+cities use. To use a different set, replace `data/postals.json` with a file of the same shape:
+
+```json
+[{ "code": "8094", "x": 1.0, "y": 2.0 }]
+```
+
+**Credit.** The list of points comes from
+[nearest-postal](https://github.com/DevBlocky/nearest-postal) by DevBlocky, MIT licence,
+copyright 2019 BlockBa5her. The OCRP postals were made by the OCRP community. Only the data is
+used. None of that script's code or on-screen text is.
 
 ## Change what is underneath
 
