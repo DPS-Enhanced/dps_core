@@ -28,6 +28,17 @@ local KEEP <const> = 25
 ---@type string[]
 local recent = {}
 
+---The switch. In server.cfg:
+---
+---    setr dps:log 1      troubleshooting on: every line is written
+---    setr dps:log 0      off, the default: only warnings and errors are written
+---
+---It can be changed while the server runs, from the server console, and is read each time.
+---@return boolean on
+local function troubleshooting()
+    return GetConvarInt('dps:log', 0) == 1
+end
+
 ---@param text any
 ---@return string? clean plain characters only, cut to a set length
 local function clean(text)
@@ -48,6 +59,10 @@ function CoreLog(owner, message, level)
     if not text then return end
 
     level = LABEL[level] and level or 'info'
+
+    -- Plain lines are only written while troubleshooting is on. A warning or an error is
+    -- always written.
+    if level == 'info' and not troubleshooting() then return end
     local line = ('[%s] %s%s'):format(owner, LABEL[level] or '', text)
     print(line)
 
@@ -89,6 +104,7 @@ end
 RegisterCommand('dpsstate', function()
     local lines = {
         '[dps_core] state right now',
+        fact('troubleshooting log (dps:log)', function() return troubleshooting() and 'on' or 'off' end),
         fact('a screen holds the keyboard', IsNuiFocused),
         fact('the game still gets keys too', IsNuiFocusKeepingInput),
         fact('pause menu open', IsPauseMenuActive),
