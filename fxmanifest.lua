@@ -5,13 +5,14 @@ lua54 'yes'
 name 'dps_core'
 author 'DPS Enhanced'
 description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel, read injuries, report what happened and keep a department account, so DPS resources never name the script underneath.'
-version '0.7.0'
+version '0.8.0'
 repository 'https://github.com/DPS-Enhanced/dps_core'
 license 'GPL-3.0-or-later'
 
 shared_scripts {
     '@ox_lib/init.lua',
     'shared/injuries.lua',
+    'shared/postal.lua',
 }
 
 server_scripts {
@@ -19,6 +20,7 @@ server_scripts {
     'server/accounts.lua',
     'server/hud.lua',
     'server/log.lua',
+    'server/postal.lua',
 }
 
 client_scripts {
@@ -26,6 +28,12 @@ client_scripts {
     'client/main.lua',
     'client/hud.lua',
     'client/unstick.lua',
+    'client/postal.lua',
+}
+
+-- The postal codes. Listed so a player's game can read the file as well as the server.
+files {
+    'data/postals.json',
 }
 
 -- dps_hud is not listed on purpose. The way out (client/unstick.lua) lives here and must keep
