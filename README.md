@@ -43,7 +43,8 @@ Every service is optional. A resource never breaks because a server chose not to
 [dps_core] v0.2.0 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
 ```
 
-Needs `ox_lib` and `qbx_core`.
+Needs `ox_lib`, `qbx_core` and [dps_hud](https://github.com/DPS-Enhanced/dps_hud). Start
+`dps_hud` before it.
 
 ## The calls
 
@@ -67,9 +68,32 @@ Needs `ox_lib` and `qbx_core`.
 | `AccountAdd(name, amount, reason?, by?)` | `true` or `false` | Pays money into a department's account |
 | `AccountRemove(name, amount, reason?, by?)` | `true` or `false` | Takes money out. `false` if it does not hold that much. |
 | `AccountBalance(name)` | a number, or `nil` | What an account holds |
+| `HudFor(target, slot, id, values)` | how many players | Puts something on one player's HUD, or several players' |
+| `HudClearFor(target, slot, id)` | how many players | Takes it away |
 | `Services()` | a table | Which services have a script behind them |
 
 `vehicle` is always the vehicle entity.
+
+**The HUD.** A script puts something on the screen by saying what is true. It never names the
+HUD resource, and it never sends a colour, a size or a position.
+
+```lua
+-- Server: a tracker for a whole crew, in one call.
+exports.dps_core:HudFor(crew, 'tracker', 'job', { text = 'Tow the Sultan RS to Davis lot' })
+
+-- A player's own game: its own screen only.
+exports.dps_core:Hud('warning', 'hook', { text = 'Hook not attached', level = 'look' })
+exports.dps_core:HudClear('warning', 'hook')
+```
+
+There are four slots: `dial`, `readout`, `tracker` and `warning`. What each one takes, the
+clocks, the glyph names and the rules are in the
+[dps_hud README](https://github.com/DPS-Enhanced/dps_hud).
+
+- `target` is one player or a list. Only the server can set another player's screen.
+- What a script sets belongs to it. It cannot change or clear another script's.
+- [dps_hud](https://github.com/DPS-Enhanced/dps_hud) is required. `dps_core` will not start
+  without it.
 
 **Accounts.** Money that belongs to a department or a business, not to a person: the police
 account that fines are paid into, a hospital's, a city's.
@@ -144,6 +168,8 @@ player's game, such as a street name or a typed message, and ends on a dispatche
 | `HasKeys(vehicle)` | `true` or `false` | Does this player hold the keys? |
 | `GetFuel(vehicle)` | 0 to 100 | A vehicle's fuel |
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it, for a vehicle this player controls |
+| `Hud(slot, id, values)` | `true` or `false` | Puts something on this player's own HUD, or updates it |
+| `HudClear(slot, id)` | `true` or `false` | Takes it away |
 
 | `GetInjuries()` | a table, or `nil` | What is wrong with this player |
 
