@@ -5,7 +5,7 @@ lua54 'yes'
 name 'dps_core'
 author 'DPS Enhanced'
 description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel, read injuries, report what happened and keep a department account, so DPS resources never name the script underneath.'
-version '0.5.0'
+version '0.6.0'
 repository 'https://github.com/DPS-Enhanced/dps_core'
 license 'GPL-3.0-or-later'
 
@@ -23,10 +23,12 @@ server_scripts {
 client_scripts {
     'client/main.lua',
     'client/hud.lua',
+    'client/unstick.lua',
 }
 
+-- dps_hud is not listed on purpose. The way out (client/unstick.lua) lives here and must keep
+-- working when the HUD is off or broken. The HUD calls do nothing while the HUD is not running.
 dependencies {
     'ox_lib',
     'qbx_core',
-    'dps_hud',
 }
