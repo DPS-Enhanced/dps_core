@@ -321,6 +321,22 @@ cities use. To use a different set, replace `data/postals.json` with a file of t
 copyright 2019 BlockBa5her. The OCRP postals were made by the OCRP community. Only the data is
 used. None of that script's code or on-screen text is.
 
+## The game's own police
+
+GTA sends its own police after a player who breaks the law: wanted stars, cruisers, road blocks,
+helicopters, SWAT. On a role play server the police are players, so `dps_core` turns that
+response off. The game's ambulance and fire engine still come to a scene. Police cars that drive
+around the city as traffic are not changed.
+
+One setting, in `server.cfg`:
+
+```cfg
+setr dps:aiPolice 0   # no police response and no wanted stars (the default)
+setr dps:aiPolice 1   # the game's police respond as in single player
+```
+
+The setting is applied again every 5 seconds, because the game can switch a service back on.
+
 ## Change what is underneath
 
 Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for each service.
