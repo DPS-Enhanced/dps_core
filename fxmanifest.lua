@@ -31,6 +31,7 @@ client_scripts {
     'client/main.lua',
     'client/hud.lua',
     'client/unstick.lua',
+    'client/indoors.lua',
     'client/postal.lua',
     'client/aiservices.lua',
 }

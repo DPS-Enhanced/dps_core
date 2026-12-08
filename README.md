@@ -82,6 +82,19 @@ exports.dps_core:Unstick()
 A screen from a script that does not listen for the event keeps its focus. For those, F10 still
 closes the ox_lib screens and unfreezes the player.
 
+## No weather inside
+
+A housing shell is a prop, so the game thinks a player standing in one is outdoors and it rains
+on them. dps_core answers the two events every housing script already sends:
+
+| Event | What dps_core does |
+|---|---|
+| `qb-weathersync:client:DisableSync` | Clear weather and no rain, for that player only. Give an hour (0 to 23) to hold the clock there too. |
+| `qb-weathersync:client:EnableSync` | The weather and the clock go back to what the world is doing. |
+
+Asks are counted, so a house and a room inside it can both ask, and the weather comes back when
+the last one lets go. F10 and `/unstick` let it go as well. No weather script is needed.
+
 ## The troubleshooting log
 
 One way for every DPS script and screen to say what it is doing, so a fault can be read and not
@@ -254,6 +267,7 @@ player's game, such as a street name or a typed message, and ends on a dispatche
 
 | `GetInjuries()` | a table, or `nil` | What is wrong with this player |
 | `Unstick()` | nothing | Gives the keyboard and the mouse back, and unfreezes the player. See "The way out". |
+| `WeatherHeld()` | `true` or `false` | Whether the weather is held because the player is inside. See "No weather inside". |
 
 Keys, items and dispatch can only be changed from the server, on purpose.
 
