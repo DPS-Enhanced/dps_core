@@ -16,15 +16,18 @@ shared_scripts {
 }
 
 server_scripts {
+    '@oxmysql/lib/MySQL.lua',
     'server/main.lua',
     'server/accounts.lua',
     'server/hud.lua',
     'server/log.lua',
+    'server/record.lua',
     'server/postal.lua',
 }
 
 client_scripts {
     'client/log.lua',
+    'client/record.lua',
     'client/main.lua',
     'client/hud.lua',
     'client/unstick.lua',

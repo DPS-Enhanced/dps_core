@@ -279,6 +279,24 @@ AddEventHandler('dps_core:injuriesChanged', function(injuries)
 end)
 ```
 
+## The record
+
+One place where every DPS script writes down what happened: a house bought, keys given, a
+raid. Staff search it in game.
+
+```lua
+exports.dps_core:Record('house.bought', source, 'property 12 bought for $140000', { property_id = 12 })
+```
+
+| Part | What it is |
+|---|---|
+| `Record(event, source, message, data?)` | Server. Writes one line. `source` may be `nil` for the server itself. `data` is any table, kept as JSON. |
+| Table `dps_log` | Made on first start: time, script, event, player name, citizen id, licence, message, data. |
+| Saving | Lines wait in memory and are saved every 2 seconds, in one batch. |
+| `/dpslogs` | Staff only (ace `admin`). Search by script, player, words and the last so many hours. Shows the newest 100. |
+
+Needs `oxmysql`. Scripts that write to it today: `dps_housing`, `dps_studio`.
+
 ## Postal codes
 
 A postal is a short number for a spot on the map, such as 8094. Police, EMS and tow drivers
