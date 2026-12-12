@@ -10,6 +10,7 @@
 --   * The bank script on the server keeps an account for every job. When it holds an account
 --     with this name, the money goes there, so a boss sees it and can use it at the bank.
 --   * Any other name, or a server with no bank script, is kept here in one small table.
+--   * 'city' is the city's own account, for fines and taxes. It is made in the bank at start.
 -- The ledger is written here either way.
 --
 -- The trusted path, like Dispatch: for a server script, about money it has already checked and
@@ -23,6 +24,11 @@ local MAX_AMOUNT <const> = 10000000
 ---It must give GetAccount(name), AddMoney(name, amount, reason) and
 ---RemoveMoney(name, amount, reason), and must refuse to take more than an account holds.
 local BANK <const> = 'qb-management'
+
+---The city's own account: fines and, later, taxes are paid into it. It is not a job, so the bank
+---does not make it by itself. It is made at start, through the call named here.
+local CITY <const> = 'city'
+local BANK_MAKER <const> = 'Renewed-Banking'
 
 ---@return boolean running
 local function hasDatabase()
@@ -231,6 +237,12 @@ CreateThread(function()
         return print('^2[dps_core]^7 accounts on (kept in dps_accounts: no bank script answered)')
     end
 
+    -- The city account. With no way to make it in the bank, city money is kept here instead.
+    if not bankBalance(CITY) then
+        pcall(function() exports[BANK_MAKER]:CreateJobAccount({ name = CITY, label = 'City' }, 0) end)
+    end
+    local city = bankBalance(CITY) ~= nil
+
     local moved = 0
     local rows = exports.oxmysql:query_async('SELECT name, balance FROM dps_accounts WHERE balance > 0') or {}
     for _, row in ipairs(rows) do
@@ -251,6 +263,6 @@ CreateThread(function()
         end
     end
 
-    print(('^2[dps_core]^7 accounts on (job accounts are held by the bank%s)'):format(
-        moved > 0 and (', %d moved in'):format(moved) or ''))
+    print(('^2[dps_core]^7 accounts on (job accounts are held by the bank, the city account is %s%s)'):format(
+        city and 'in the bank' or 'kept here', moved > 0 and (', %d moved in'):format(moved) or ''))
 end)

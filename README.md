@@ -202,6 +202,9 @@ exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
   name, the money goes there. The boss sees it at the bank and the reason shows on the statement.
 - Any other name, or a server with no bank script, is kept here in `dps_accounts`. That account is
   made the first time money is paid into it.
+- **`city` is the city's own account.** Fines are paid into it, and taxes will be. It is not a job,
+  so `dps_core` makes it in the bank at start. A department does not keep the fines its officers
+  write: it lives on the budget the city gives it.
 - The bank can refuse, for example when staff have frozen the account. The call then returns
   `false` and no money moves.
 - The bank script starts after `dps_core`. Once it answers, any money that was paid in here for an
@@ -387,3 +390,4 @@ Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for e
   the bank script, where the boss can see and use it. Before this it sat in `dps_accounts`, which
   nothing in game could show or pay out. Names the bank does not hold are still kept here. Money
   already kept here for a job is moved across at start.
+  The city account, `city`, is made in the bank at start. Fines are paid into it.
