@@ -30,6 +30,7 @@ It is not a framework. The framework is [Qbox](https://github.com/Qbox-project).
 | Items | [ox_inventory](https://github.com/overextended/ox_inventory) | Returns `false`, or `0` for a count |
 | Fuel | [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
 | Injuries | [dps_medical](https://github.com/DPS-Enhanced/dps_medical), or the Qbox `qbx_medical` it is a port of | Returns `nil` |
+| Accounts | The bank script's business accounts, through the `qb-management` calls it answers. On this server that is `wasabi_banking`. | Still works. The money is kept in `dps_accounts`. |
 | Postal codes | Nothing. `dps_core` does this itself, from `data/postals.json`. | Returns `nil` if that file is missing |
 
 Every service is optional. A resource never breaks because a server chose not to run one.
@@ -196,8 +197,18 @@ account that fines are paid into, a hospital's, a city's.
 exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
 ```
 
-- `name` is lower case letters, digits and underscores. A job name fits. An account is made the
-  first time money is paid into it.
+- `name` is lower case letters, digits and underscores. A job name fits.
+- **A job's account is the one in the bank.** When the bank script holds an account with that
+  name, the money goes there. The boss sees it at the bank and the reason shows on the statement.
+- Any other name, or a server with no bank script, is kept here in `dps_accounts`. That account is
+  made the first time money is paid into it.
+- **`city` is the city's own account.** Fines are paid into it, and taxes will be. It is not a job,
+  so `dps_core` makes it in the bank at start. A department does not keep the fines its officers
+  write: it lives on the budget the city gives it.
+- The bank can refuse, for example when staff have frozen the account. The call then returns
+  `false` and no money moves.
+- The bank script starts after `dps_core`. Once it answers, any money that was paid in here for an
+  account the bank holds is moved across, and the boot line says how many accounts moved.
 - `amount` is whole money, from 1 to 10,000,000.
 - Taking money out checks the balance and takes it in one step in the database, so two calls at
   once cannot both succeed.
@@ -206,8 +217,8 @@ exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
 - It is for a server script, about money it has already checked and taken. **A player's game
   cannot reach it.**
 - It needs `oxmysql`. Without it every call returns `false` and nothing else happens.
-- The balance is kept here, in `dps_accounts`. A server that later runs a banking script changes
-  one file in this resource, and every script that pays a department carries on.
+- To stand on a different bank script, change `BANK` at the top of `server/accounts.lua`. Every
+  script that pays a department carries on.
 
 **Reports.** A resource says what happened, once, and does not care who listens:
 
@@ -372,3 +383,11 @@ The setting is applied again every 5 seconds, because the game can switch a serv
 ## Change what is underneath
 
 Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for each service.
+
+## Recent changes
+
+- **0.9.1** Accounts now use the bank. Money paid to a job's account goes to that job's account in
+  the bank script, where the boss can see and use it. Before this it sat in `dps_accounts`, which
+  nothing in game could show or pay out. Names the bank does not hold are still kept here. Money
+  already kept here for a job is moved across at start.
+  The city account, `city`, is made in the bank at start. Fines are paid into it.

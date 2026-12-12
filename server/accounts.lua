@@ -4,8 +4,14 @@
 -- police account that fines are paid into, a hospital's, a city's.
 --
 -- A resource says exports.dps_core:AccountAdd('police', 250, 'Fine') and never names a banking
--- script. Today the balance is kept here, in one small table. If a server later runs a banking
--- script, only this file changes and every resource carries on.
+-- script.
+--
+-- Where the money is kept:
+--   * The bank script on the server keeps an account for every job. When it holds an account
+--     with this name, the money goes there, so a boss sees it and can use it at the bank.
+--   * Any other name, or a server with no bank script, is kept here in one small table.
+--   * 'city' is the city's own account, for fines and taxes. It is made in the bank at start.
+-- The ledger is written here either way.
 --
 -- The trusted path, like Dispatch: for a server script, about money it has already checked and
 -- taken. Nothing here is reachable from a player's game.
@@ -13,6 +19,16 @@
 -- It needs oxmysql. Without it every call returns false (or nil) and does nothing else.
 
 local MAX_AMOUNT <const> = 10000000
+
+---The name the bank script answers to for business accounts. One place to change it.
+---It must give GetAccount(name), AddMoney(name, amount, reason) and
+---RemoveMoney(name, amount, reason), and must refuse to take more than an account holds.
+local BANK <const> = 'qb-management'
+
+---The city's own account: fines and, later, taxes are paid into it. It is not a job, so the bank
+---does not make it by itself. It is made at start, through the call named here.
+local CITY <const> = 'city'
+local BANK_MAKER <const> = 'Renewed-Banking'
 
 ---@return boolean running
 local function hasDatabase()
@@ -43,6 +59,30 @@ end
 local function plainReason(reason)
     if type(reason) ~= 'string' then return '' end
     return (reason:gsub("[^%w%s,%.%-'#/:]", ''):gsub('%s+', ' '):sub(1, 120))
+end
+
+---What the bank holds in an account. This is also how we learn whether the bank has it at all.
+---@param name string
+---@return integer? balance nil when no bank script is running, or it has no account by this name
+local function bankBalance(name)
+    local ok, balance = pcall(function() return exports[BANK]:GetAccount(name) end)
+    if not ok or type(balance) ~= 'number' then return nil end
+    return math.floor(balance)
+end
+
+---Pays into, or takes out of, an account the bank holds.
+---@param name string
+---@param amount integer positive for money in, negative for money out
+---@param reason string shown on the bank's statement
+---@return boolean moved
+local function bankMove(name, amount, reason)
+    local ok, moved = pcall(function()
+        if amount > 0 then
+            return exports[BANK]:AddMoney(name, amount, reason ~= '' and reason or nil)
+        end
+        return exports[BANK]:RemoveMoney(name, -amount, reason ~= '' and reason or nil)
+    end)
+    return ok and moved == true
 end
 
 ---Writes one line to the ledger and reports the movement. A failure here never undoes the
@@ -79,16 +119,22 @@ end
 exports('AccountAdd', function(name, amount, reason, by)
     name, amount = accountName(name), wholeAmount(amount)
     if not name or not amount or not hasDatabase() then return false end
+    reason = plainReason(reason)
 
-    local ok = pcall(function()
-        exports.oxmysql:update_async(
-            'INSERT INTO dps_accounts (name, balance) VALUES (?, ?) ON DUPLICATE KEY UPDATE balance = balance + VALUES(balance)',
-            { name, amount }
-        )
-    end)
-    if not ok then return false end
+    if bankBalance(name) then
+        -- The bank can refuse, for example when staff have frozen the account.
+        if not bankMove(name, amount, reason) then return false end
+    else
+        local ok = pcall(function()
+            exports.oxmysql:update_async(
+                'INSERT INTO dps_accounts (name, balance) VALUES (?, ?) ON DUPLICATE KEY UPDATE balance = balance + VALUES(balance)',
+                { name, amount }
+            )
+        end)
+        if not ok then return false end
+    end
 
-    record(name, amount, plainReason(reason), by, GetInvokingResource() or 'dps_core')
+    record(name, amount, reason, by, GetInvokingResource() or 'dps_core')
     return true
 end)
 
@@ -102,16 +148,21 @@ end)
 exports('AccountRemove', function(name, amount, reason, by)
     name, amount = accountName(name), wholeAmount(amount)
     if not name or not amount or not hasDatabase() then return false end
+    reason = plainReason(reason)
 
-    local ok, changed = pcall(function()
-        return exports.oxmysql:update_async(
-            'UPDATE dps_accounts SET balance = balance - ? WHERE name = ? AND balance >= ?',
-            { amount, name, amount }
-        )
-    end)
-    if not ok or (tonumber(changed) or 0) < 1 then return false end
+    if bankBalance(name) then
+        if not bankMove(name, -amount, reason) then return false end
+    else
+        local ok, changed = pcall(function()
+            return exports.oxmysql:update_async(
+                'UPDATE dps_accounts SET balance = balance - ? WHERE name = ? AND balance >= ?',
+                { amount, name, amount }
+            )
+        end)
+        if not ok or (tonumber(changed) or 0) < 1 then return false end
+    end
 
-    record(name, -amount, plainReason(reason), by, GetInvokingResource() or 'dps_core')
+    record(name, -amount, reason, by, GetInvokingResource() or 'dps_core')
     return true
 end)
 
@@ -121,6 +172,9 @@ end)
 exports('AccountBalance', function(name)
     name = accountName(name)
     if not name or not hasDatabase() then return nil end
+
+    local held = bankBalance(name)
+    if held then return held end
 
     local ok, balance = pcall(function()
         return exports.oxmysql:scalar_async('SELECT balance FROM dps_accounts WHERE name = ?', { name })
@@ -165,9 +219,50 @@ CreateThread(function()
         ]])
     end)
 
-    if ok then
-        print('^2[dps_core]^7 accounts on (kept in dps_accounts)')
-    else
-        print(('^1[dps_core]^7 accounts off: the tables could not be made: %s'):format(problem))
+    if not ok then
+        return print(('^1[dps_core]^7 accounts off: the tables could not be made: %s'):format(problem))
     end
+
+    -- The bank script starts after this resource. Wait for it, then hand over anything that was
+    -- paid in here before it was up, or before the server had a bank at all.
+    local jobs = GetResourceState('qbx_core') == 'started' and exports.qbx_core:GetJobs() or {}
+    local probe = next(jobs)
+    waited = 0
+    while probe and not bankBalance(probe) and waited < 120 do
+        Wait(1000)
+        waited += 1
+    end
+
+    if not probe or not bankBalance(probe) then
+        return print('^2[dps_core]^7 accounts on (kept in dps_accounts: no bank script answered)')
+    end
+
+    -- The city account. With no way to make it in the bank, city money is kept here instead.
+    if not bankBalance(CITY) then
+        pcall(function() exports[BANK_MAKER]:CreateJobAccount({ name = CITY, label = 'City' }, 0) end)
+    end
+    local city = bankBalance(CITY) ~= nil
+
+    local moved = 0
+    local rows = exports.oxmysql:query_async('SELECT name, balance FROM dps_accounts WHERE balance > 0') or {}
+    for _, row in ipairs(rows) do
+        local balance = math.floor(tonumber(row.balance) or 0)
+        if balance > 0 and bankBalance(row.name) then
+            -- Take it out here first, in one step, so it can never be in both places.
+            local taken = exports.oxmysql:update_async(
+                'UPDATE dps_accounts SET balance = balance - ? WHERE name = ? AND balance >= ?',
+                { balance, row.name, balance })
+            if (tonumber(taken) or 0) > 0 then
+                if bankMove(row.name, balance, 'Moved in from dps_core') then
+                    moved += 1
+                else
+                    exports.oxmysql:update_async(
+                        'UPDATE dps_accounts SET balance = balance + ? WHERE name = ?', { balance, row.name })
+                end
+            end
+        end
+    end
+
+    print(('^2[dps_core]^7 accounts on (job accounts are held by the bank, the city account is %s%s)'):format(
+        city and 'in the bank' or 'kept here', moved > 0 and (', %d moved in'):format(moved) or ''))
 end)
