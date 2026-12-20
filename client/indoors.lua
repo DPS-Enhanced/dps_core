@@ -53,6 +53,33 @@ local function freeClock()
     NetworkClearClockTimeOverride()
 end
 
+---Writes to the game log when the seal is not what it should be: the light setting missing or
+---taken out of its slot, or the clock away from the held hour. One line per change, so a fight
+---between two scripts shows as a run of lines.
+local function watch()
+    CreateThread(function()
+        local own = GetTimecycleModifierIndexByName(SEALED)
+        print(('[dps_core] seal check: light setting %s is number %d, clock at %02d:%02d'):format(SEALED, own, GetClockHours(), GetClockMinutes()))
+        local lastSlot, lastHour, lines = nil, nil, 0
+        while holds > 0 and lines < 40 do
+            local slot = darkHolds > 0 and GetExtraTimecycleModifierIndex() or own
+            local clock = heldHour and GetClockHours() or heldHour
+            if slot ~= lastSlot or clock ~= lastHour then
+                if slot ~= own or clock ~= heldHour then
+                    lines = lines + 1
+                    print(('[dps_core] seal check: slot holds %s (ours is %d), clock hour %s (held %s)'):format(tostring(slot), own, tostring(clock), tostring(heldHour)))
+                end
+                lastSlot, lastHour = slot, clock
+            end
+            if darkHolds > 0 and slot ~= own and own ~= -1 then
+                SetExtraTimecycleModifier(SEALED)
+                SetExtraTimecycleModifierStrength(1.0)
+            end
+            Wait(100)
+        end
+    end)
+end
+
 local function inside(hour)
     holds = holds + 1
     if type(hour) == 'number' and hour >= 0 and hour <= 23 then holdClock(hour) end
@@ -67,6 +94,7 @@ local function inside(hour)
     SetOverrideWeather('CLEAR')
     SetRainLevel(0.0)
     print(('[dps_core] weather held: inside, sun %s'):format(darkHolds > 0 and 'off' or 'left on'))
+    watch()
 end
 
 local function outside(hour)
