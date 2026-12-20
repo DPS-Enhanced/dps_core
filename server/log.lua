@@ -56,6 +56,9 @@ end)
 ---@param message string
 ---@param level? 'info' | 'warn' | 'error'
 exports('Log', function(message, level)
+    -- Off, the default: only warnings and errors are written, the same rule as a player's game.
+    if level ~= 'warn' and level ~= 'error' and GetConvarInt('dps:log', 0) ~= 1 then return end
+
     local text = clean(message, MAX_LENGTH)
     if not text then return end
 

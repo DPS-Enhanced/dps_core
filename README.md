@@ -42,7 +42,7 @@ Every service is optional. A resource never breaks because a server chose not to
 3. Look for this line in the console. It tells you which services have a script behind them:
 
 ```
-[dps_core] v0.9.2 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
+[dps_core] v0.9.3 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
 ```
 
 Needs `ox_lib` and `qbx_core`. If you run
@@ -395,6 +395,9 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.3** Fix: a server script's `Log` call wrote every line to the server log even with
+  `dps:log` off. It now follows the same rule as a player's game: off, only warnings and errors
+  are written.
 - **0.9.2** A stronger seal inside shells. The sun and the moon no longer shine through a shell's
   walls and roof: while a player is inside, the light from the sky is switched off for that
   player. A held clock now stays held for the whole stay.
