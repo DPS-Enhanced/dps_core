@@ -31,8 +31,9 @@ local function wantsDark(hour)
     return type(hour) ~= 'number' or hour < 6 or hour >= 20
 end
 
----Holds the clock at an hour until it is let go. The game moves the clock on by itself, so it is
----set again once a second.
+---Holds the clock at an hour until it is let go. The game pulls the clock back to the world's
+---time by itself, so it is set again every frame; set less often, the light blinks between the
+---two (seen 20 Dec 2026 with one set a second).
 local function holdClock(hour)
     heldHour = math.floor(hour)
     clockToken = clockToken + 1
@@ -40,7 +41,7 @@ local function holdClock(hour)
     CreateThread(function()
         while heldHour and clockToken == my do
             NetworkOverrideClockTime(heldHour, 0, 0)
-            Wait(1000)
+            Wait(0)
         end
     end)
 end
