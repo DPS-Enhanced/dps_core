@@ -1,50 +1,91 @@
--- dps_core: no weather inside.
+-- dps_core: no weather and no sun inside.
 --
--- A housing shell is a prop, so the game thinks a player standing in one is outdoors and lets
--- the rain fall on them. House and room scripts already say when a player goes in and comes out,
--- with the two events every housing script uses:
+-- A housing shell is a prop, so the game thinks a player standing in one is outdoors. It lets the
+-- rain fall on them, and it lets the sun and the moon shine straight through the walls and roof.
+-- House and room scripts already say when a player goes in and comes out, with the two events
+-- every housing script uses:
 --
 --   qb-weathersync:client:DisableSync     going inside (an hour may be given, to hold the clock there)
 --   qb-weathersync:client:EnableSync      back outside
 --
--- This file answers them. Inside: clear weather and no rain, for that player only. Outside: the
--- weather and the clock go back to whatever the world is doing.
+-- This file answers them. Inside: clear weather, no rain, and no sun or moon light, for that
+-- player only. The shell's own lamps and lit windows are not touched. Outside: the weather, the
+-- light and the clock go back to whatever the world is doing.
 --
--- Scripts can ask more than once (the house, then a room in it), so the asks are counted and the
--- weather only comes back when the last one lets go.
+-- An ask that names a daytime hour (6 to 19) wants that daylight, as the photo booths do, so the
+-- sun is left on for it.
+--
+-- Scripts can ask more than once (the house, then a room in it), so the asks are counted and
+-- everything only comes back when the last one lets go.
+
+-- The light setting in data/timecycle_dps.xml that turns the sun and the moon off.
+local SEALED <const> = 'dps_sealed'
 
 local holds = 0
-local clockHeld = false
+local darkHolds = 0
+local heldHour = nil
+local clockToken = 0
+
+---Whether an ask wants the sun and the moon off: every ask but one for a daytime hour.
+local function wantsDark(hour)
+    return type(hour) ~= 'number' or hour < 6 or hour >= 20
+end
+
+---Holds the clock at an hour until it is let go. The game moves the clock on by itself, so it is
+---set again once a second.
+local function holdClock(hour)
+    heldHour = math.floor(hour)
+    clockToken = clockToken + 1
+    local my = clockToken
+    CreateThread(function()
+        while heldHour and clockToken == my do
+            NetworkOverrideClockTime(heldHour, 0, 0)
+            Wait(1000)
+        end
+    end)
+end
+
+local function freeClock()
+    if not heldHour then return end
+    heldHour = nil
+    clockToken = clockToken + 1
+    NetworkClearClockTimeOverride()
+end
 
 local function inside(hour)
     holds = holds + 1
-    if type(hour) == 'number' and hour >= 0 and hour <= 23 then
-        NetworkOverrideClockTime(math.floor(hour), 0, 0)
-        clockHeld = true
+    if type(hour) == 'number' and hour >= 0 and hour <= 23 then holdClock(hour) end
+    if wantsDark(hour) then
+        darkHolds = darkHolds + 1
+        if darkHolds == 1 then
+            SetExtraTimecycleModifier(SEALED)
+            SetExtraTimecycleModifierStrength(1.0)
+        end
     end
     if holds > 1 then return end
     SetOverrideWeather('CLEAR')
     SetRainLevel(0.0)
-    print('[dps_core] weather held: inside')
+    print(('[dps_core] weather held: inside, sun %s'):format(darkHolds > 0 and 'off' or 'left on'))
 end
 
-local function outside()
+local function outside(hour)
     if holds == 0 then return end
     holds = holds - 1
+    if darkHolds > 0 and (wantsDark(hour) or holds == 0) then
+        darkHolds = holds == 0 and 0 or darkHolds - 1
+        if darkHolds == 0 then ClearExtraTimecycleModifier() end
+    end
     if holds > 0 then return end
     ClearOverrideWeather()
     SetRainLevel(-1.0)
-    if clockHeld then
-        NetworkClearClockTimeOverride()
-        clockHeld = false
-    end
+    freeClock()
     print('[dps_core] weather given back: outside')
 end
 
 RegisterNetEvent('qb-weathersync:client:DisableSync', inside)
 RegisterNetEvent('qb-weathersync:client:EnableSync', outside)
 
--- The way out also lets the weather go, so a script that failed inside cannot leave it held.
+-- The way out also lets everything go, so a script that failed inside cannot leave it held.
 AddEventHandler('dps_core:unstick', function()
     if holds > 0 then holds = 1 outside() end
 end)

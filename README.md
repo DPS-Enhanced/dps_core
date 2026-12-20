@@ -83,17 +83,23 @@ exports.dps_core:Unstick()
 A screen from a script that does not listen for the event keeps its focus. For those, F10 still
 closes the ox_lib screens and unfreezes the player.
 
-## No weather inside
+## No weather and no sun inside
 
-A housing shell is a prop, so the game thinks a player standing in one is outdoors and it rains
-on them. dps_core answers the two events every housing script already sends:
+A housing shell is a prop, so the game thinks a player standing in one is outdoors. It rains on
+them, and the sun and the moon shine straight through the walls and roof. dps_core answers the
+two events every housing script already sends:
 
 | Event | What dps_core does |
 |---|---|
-| `qb-weathersync:client:DisableSync` | Clear weather and no rain, for that player only. Give an hour (0 to 23) to hold the clock there too. |
-| `qb-weathersync:client:EnableSync` | The weather and the clock go back to what the world is doing. |
+| `qb-weathersync:client:DisableSync` | Clear weather, no rain, and no sun or moon light, for that player only. Give an hour (0 to 23) to hold the clock there too; it is held for the whole stay. |
+| `qb-weathersync:client:EnableSync` | The weather, the light and the clock go back to what the world is doing. |
 
-Asks are counted, so a house and a room inside it can both ask, and the weather comes back when
+The shell's own lamps and lit windows are not touched; only the light from the sky is switched
+off. That is done with one light setting, `dps_sealed`, in `data/timecycle_dps.xml`. An ask that
+names a daytime hour (6 to 19) keeps the sun, because a script that asks for noon wants daylight
+(the photo booths do).
+
+Asks are counted, so a house and a room inside it can both ask, and everything comes back when
 the last one lets go. F10 and `/unstick` let it go as well. No weather script is needed.
 
 ## The troubleshooting log
@@ -386,6 +392,9 @@ Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for e
 
 ## Recent changes
 
+- **0.9.2** A stronger seal inside shells. The sun and the moon no longer shine through a shell's
+  walls and roof: while a player is inside, the light from the sky is switched off for that
+  player. A held clock now stays held for the whole stay.
 - **0.9.1** Accounts now use the bank. Money paid to a job's account goes to that job's account in
   the bank script, where the boss can see and use it. Before this it sat in `dps_accounts`, which
   nothing in game could show or pay out. Names the bank does not hold are still kept here. Money
