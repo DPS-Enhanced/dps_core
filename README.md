@@ -42,7 +42,7 @@ Every service is optional. A resource never breaks because a server chose not to
 3. Look for this line in the console. It tells you which services have a script behind them:
 
 ```
-[dps_core] v0.2.0 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
+[dps_core] v0.9.2 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
 ```
 
 Needs `ox_lib` and `qbx_core`. If you run
@@ -164,7 +164,7 @@ exports.dps_core:Log('could not read the vehicle list', 'error')
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it |
 | `GetInjuries(source)` | a table, or `nil` | What is wrong with a player. Read only. |
 | `Report(kind, data?)` | `true` or `false` | Says that something happened. See "Reports". |
-| `RecentReports(kind?, limit?)` | a list | The latest reports, newest last |
+| `RecentReports(kind?, limit?)` | a list | The latest reports, newest last. 50 at most if no `limit` is given. A `kind` that ends in a dot, such as `'police.'`, gives every report of that area. |
 | `AccountAdd(name, amount, reason?, by?)` | `true` or `false` | Pays money into a department's account |
 | `AccountRemove(name, amount, reason?, by?)` | `true` or `false` | Takes money out. `false` if it does not hold that much. |
 | `AccountBalance(name)` | a number, or `nil` | What an account holds |
@@ -190,7 +190,7 @@ There are four slots: `dial`, `readout`, `tracker` and `warning`. What each one 
 clocks, the glyph names and the rules are in the
 [dps_hud README](https://github.com/DPS-Enhanced/dps_hud).
 
-- `target` is one player or a list. Only the server can set another player's screen.
+- `target` is one player or a list of up to 128. Only the server can set another player's screen.
 - What a script sets belongs to it. It cannot change or clear another script's.
 - While [dps_hud](https://github.com/DPS-Enhanced/dps_hud) is not running, these calls show
   nothing. `dps_core` still starts, because the way out lives here and must not go down with
@@ -224,7 +224,8 @@ exports.dps_core:AccountAdd('police', 250, 'Fine: speeding', officerCitizenId)
   cannot reach it.**
 - It needs `oxmysql`. Without it every call returns `false` and nothing else happens.
 - To stand on a different bank script, change `BANK` at the top of `server/accounts.lua`. Every
-  script that pays a department carries on.
+  script that pays a department carries on. `BANK_MAKER`, under it, is the name asked to make
+  the `city` account. If that fails, city money is kept in `dps_accounts`.
 
 **Reports.** A resource says what happened, once, and does not care who listens:
 
@@ -261,7 +262,7 @@ end)
 | `priority` | 1 is the most urgent |
 | `location` | Street or place name |
 | `coords` | Where it is. A vector or a plain table. |
-| `suspect`, `weapon` | Optional detail |
+| `suspect`, `weapon`, `direction` | Optional detail |
 | `domain` | `'ems'` for the medical board. Anything else goes to the police board. |
 
 `Dispatch` is for alerts a server script decides on by itself. If a client asked for the alert,
@@ -281,10 +282,9 @@ player's game, such as a street name or a typed message, and ends on a dispatche
 | `SetFuel(vehicle, amount)` | `true` or `false` | Sets it, for a vehicle this player controls |
 | `Hud(slot, id, values)` | `true` or `false` | Puts something on this player's own HUD, or updates it |
 | `HudClear(slot, id)` | `true` or `false` | Takes it away |
-
 | `GetInjuries()` | a table, or `nil` | What is wrong with this player |
 | `Unstick()` | nothing | Gives the keyboard and the mouse back, and unfreezes the player. See "The way out". |
-| `WeatherHeld()` | `true` or `false` | Whether the weather is held because the player is inside. See "No weather inside". |
+| `WeatherHeld()` | `true` or `false` | Whether the weather is held because the player is inside. See "No weather and no sun inside". |
 
 Keys, items and dispatch can only be changed from the server, on purpose.
 
@@ -323,7 +323,7 @@ exports.dps_core:Record('house.bought', source, 'property 12 bought for $140000'
 |---|---|
 | `Record(event, source, message, data?)` | Server. Writes one line. `source` may be `nil` for the server itself. `data` is any table, kept as JSON. |
 | Table `dps_log` | Made on first start: time, script, event, player name, citizen id, licence, message, data. |
-| Saving | Lines wait in memory and are saved every 2 seconds, in one batch. |
+| Saving | Lines wait in memory and are saved every 2 seconds, in one batch. With `setr dps:log 1` each line is also printed in the server log. |
 | `/dpslogs` | Staff only (ace `admin`). Search by script, player, words and the last so many hours. Shows the newest 100. |
 
 Needs `oxmysql`. Scripts that write to it today: `dps_housing`, `dps_studio`.
@@ -389,6 +389,9 @@ The setting is applied again every 5 seconds, because the game can switch a serv
 ## Change what is underneath
 
 Open `server/main.lua`. The table at the top, `PROVIDER`, names the script for each service.
+
+A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys` and
+`qbx_medical`. Change those there too.
 
 ## Recent changes
 
