@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<timecycle_modifier_data version="1.000000">
+  <modifier name="dps_sealed" numMods="2" userFlags="0">
+    <light_dir_mult>0.000 0.000</light_dir_mult>
+    <light_directional_amb_intensity>0.000 0.000</light_directional_amb_intensity>
+  </modifier>
+</timecycle_modifier_data>
