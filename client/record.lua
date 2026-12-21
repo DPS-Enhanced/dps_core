@@ -12,6 +12,9 @@ local function show(row)
     }
     if row.data then lines[#lines + 1] = '\n' .. row.data end
     lib.alertDialog({ header = 'Record #' .. row.id, content = table.concat(lines, '  \n'), centered = true, size = 'lg' })
+
+    -- Back to the list the line was picked from.
+    lib.showContext('dps_core_record')
 end
 
 local function search()
