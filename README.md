@@ -28,7 +28,7 @@ It is not a framework. The framework is [Qbox](https://github.com/Qbox-project).
 | Dispatch | [sd-phone](https://github.com/Samuels-Development/sd-phone), its MDT call board | The call is dropped. `Dispatch` returns `nil`. |
 | Vehicle keys | [qbx_vehiclekeys](https://github.com/Qbox-project/qbx_vehiclekeys) | Returns `false` |
 | Items | [ox_inventory](https://github.com/overextended/ox_inventory) | Returns `false`, or `0` for a count |
-| Fuel | [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
+| Fuel | Quasar Fuel Stations (`qs-fuelstations`) if it is running, else [ox_fuel](https://github.com/overextended/ox_fuel) | Still works. Fuel is a number kept on the vehicle. |
 | Injuries | [dps_medical](https://github.com/DPS-Enhanced/dps_medical), or the Qbox `qbx_medical` it is a port of | Returns `nil` |
 | Accounts | The bank script's business accounts, through the `qb-management` calls it answers. On this server that is `wasabi_banking`. | Still works. The money is kept in `dps_accounts`. |
 | Postal codes | Nothing. `dps_core` does this itself, from `data/postals.json`. | Returns `nil` if that file is missing |
@@ -42,7 +42,7 @@ Every service is optional. A resource never breaks because a server chose not to
 3. Look for this line in the console. It tells you which services have a script behind them:
 
 ```
-[dps_core] v0.9.3 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (ox_fuel), injuries on (qbx_medical)
+[dps_core] v0.9.4 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (qs-fuelstations), injuries on (qbx_medical)
 ```
 
 Needs `ox_lib` and `qbx_core`. If you run
@@ -395,6 +395,9 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.4** Fuel stands on Quasar Fuel Stations when it is running, and on ox_fuel when it is
+  not. On a player's game `GetFuel` and `SetFuel` go through the Quasar script's own calls, so
+  its pumps, its gauge and `dps_core` read one tank. The boot line names the fuel script found.
 - **0.9.3** Fix: a server script's `Log` call wrote every line to the server log even with
   `dps:log` off. It now follows the same rule as a player's game: off, only warnings and errors
   are written.
