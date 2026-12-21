@@ -13,10 +13,31 @@ exports('HasKeys', function(vehicle)
     return ok and result == true
 end)
 
+---The Quasar fuel script, when it is the one running. It has its own calls to read and set a
+---tank; ox_fuel has none and is served by the state value alone.
+local QUASAR_FUEL <const> = 'qs-fuelstations'
+
+---@param call string 'GetFuel' or 'SetFuel'
+---@param vehicle integer the vehicle entity
+---@param amount number?
+---@return boolean answered false when the Quasar fuel script is not running or the call failed
+---@return any result
+local function quasarFuel(call, vehicle, amount)
+    if GetResourceState(QUASAR_FUEL) ~= 'started' then return false end
+
+    return pcall(function()
+        return exports[QUASAR_FUEL][call](exports[QUASAR_FUEL], vehicle, amount)
+    end)
+end
+
 ---@param vehicle integer the vehicle entity
 ---@return number fuel 0 to 100
 exports('GetFuel', function(vehicle)
     if not DoesEntityExist(vehicle) then return 0.0 end
+
+    local answered, fuel = quasarFuel('GetFuel', vehicle)
+    if answered and type(fuel) == 'number' then return fuel end
+
     return Entity(vehicle).state.fuel or GetVehicleFuelLevel(vehicle) or 0.0
 end)
 
@@ -64,6 +85,9 @@ end)
 exports('SetFuel', function(vehicle, amount)
     if not DoesEntityExist(vehicle) then return false end
     amount = math.max(0.0, math.min(100.0, (tonumber(amount) or 0.0) + 0.0))
+
+    if quasarFuel('SetFuel', vehicle, amount) then return true end
+
     Entity(vehicle).state:set('fuel', amount, true)
     SetVehicleFuelLevel(vehicle, amount)
     return true

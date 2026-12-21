@@ -13,15 +13,30 @@ local PROVIDER <const> = {
     dispatch = 'sd-phone',
     keys = 'qbx_vehiclekeys',
     items = 'ox_inventory',
-    fuel = 'ox_fuel',
     -- dps_medical answers to this name. The state names it uses are in shared/injuries.lua.
     injuries = 'qbx_medical',
 }
 
----@param service string a key of PROVIDER
+---The fuel scripts dps_core knows. The first one running is the one in use. Both keep fuel on
+---the vehicle itself, as the state value `fuel` from 0 to 100.
+local FUEL_SCRIPTS <const> = { 'qs-fuelstations', 'ox_fuel' }
+
+---@param service string 'fuel' or a key of PROVIDER
+---@return string? script the script behind the service, nil when none is running
+local function provider(service)
+    if service ~= 'fuel' then
+        return GetResourceState(PROVIDER[service]) == 'started' and PROVIDER[service] or nil
+    end
+
+    for i = 1, #FUEL_SCRIPTS do
+        if GetResourceState(FUEL_SCRIPTS[i]) == 'started' then return FUEL_SCRIPTS[i] end
+    end
+end
+
+---@param service string 'fuel' or a key of PROVIDER
 ---@return boolean running
 local function has(service)
-    return GetResourceState(PROVIDER[service]) == 'started'
+    return provider(service) ~= nil
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -192,8 +207,9 @@ end)
 -- Fuel
 -- ---------------------------------------------------------------------------------------------
 
--- ox_fuel keeps fuel on the vehicle itself, as a state value from 0 to 100, so these two work
--- whether or not ox_fuel is running: the number is simply not used by anything without it.
+-- The fuel script keeps fuel on the vehicle itself, as a state value from 0 to 100, so these two
+-- work whether or not one is running: the number is simply not used by anything without it.
+-- qs-fuelstations names a server write to that state value as its way to set fuel.
 
 ---@param vehicle integer the vehicle entity
 ---@return number fuel 0 to 100. 0 when the vehicle does not exist.
@@ -319,6 +335,7 @@ end)
 exports('Services', function()
     local list = {}
     for service in pairs(PROVIDER) do list[service] = has(service) end
+    list.fuel = has('fuel')
     return list
 end)
 
@@ -328,7 +345,8 @@ CreateThread(function()
 
     local parts = {}
     for _, service in ipairs({ 'dispatch', 'keys', 'items', 'fuel', 'injuries' }) do
-        parts[#parts + 1] = ('%s %s'):format(service, has(service) and ('^2on^7 (%s)'):format(PROVIDER[service]) or '^3off^7')
+        local script = provider(service)
+        parts[#parts + 1] = ('%s %s'):format(service, script and ('^2on^7 (%s)'):format(script) or '^3off^7')
     end
 
     print(('^2[dps_core]^7 v%s ready: %s'):format(
