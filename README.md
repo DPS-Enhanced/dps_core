@@ -42,7 +42,7 @@ Every service is optional. A resource never breaks because a server chose not to
 3. Look for this line in the console. It tells you which services have a script behind them:
 
 ```
-[dps_core] v0.9.4 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (qs-fuelstations), injuries on (qbx_medical)
+[dps_core] v0.9.5 ready: dispatch on (sd-phone), keys on (qbx_vehiclekeys), items on (ox_inventory), fuel on (qs-fuelstations), injuries on (qbx_medical)
 ```
 
 Needs `ox_lib` and `qbx_core`. If you run
@@ -81,7 +81,11 @@ exports.dps_core:Unstick()
 ```
 
 A screen from a script that does not listen for the event keeps its focus. For those, F10 still
-closes the ox_lib screens and unfreezes the player.
+closes the ox_lib screens, ends a skill check or a progress bar, and unfreezes the player.
+
+**Down, dead or cuffed closes the screens.** The moment a player goes down, dies or is cuffed,
+the same event is sent and the ox_lib screens close, so a menu left open cannot be used. The
+player is not unfrozen by this.
 
 ## No weather and no sun inside
 
@@ -395,6 +399,9 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.5** A player who goes down, dies or is cuffed loses every open screen. F10 also ends a
+  skill check and a progress bar. `/dpslogs` goes back to the list after a line is read. Not
+  seen in game yet.
 - **0.9.4** Fuel stands on Quasar Fuel Stations when it is running, and on ox_fuel when it is
   not. On a player's game `GetFuel` and `SetFuel` go through the Quasar script's own calls, so
   its pumps, its gauge and `dps_core` read one tank. The boot line names the fuel script found.

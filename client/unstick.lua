@@ -20,7 +20,8 @@ local function closeLibScreen(name)
     pcall(close)
 end
 
-local function unstick()
+---Closes every screen that holds the keyboard. The player is not unfrozen.
+local function closeScreens()
     -- Every DPS screen that holds the keyboard lets go of it.
     TriggerEvent('dps_core:unstick')
 
@@ -33,7 +34,14 @@ local function unstick()
     closeLibScreen('hideRadial')
     closeLibScreen('closeInputDialog')
     closeLibScreen('closeAlertDialog')
+end
+
+local function unstick()
+    closeScreens()
+
     closeLibScreen('hideTextUI')
+    closeLibScreen('cancelSkillCheck')
+    closeLibScreen('cancelProgress')
 
     local ped = PlayerPedId()
     if ped ~= 0 then
@@ -49,6 +57,32 @@ RegisterKeyMapping('unstick', 'Unstick: give the keyboard back and unfreeze', 'k
 
 ---Lets another DPS script free the player the same way, for example when its own screen fails.
 exports('Unstick', unstick)
+
+-- A player who goes down, dies or is cuffed loses every open screen. A menu left open could
+-- otherwise still be used. The framework sends the player's data on every change; only the
+-- moment one of these three turns on counts.
+local DOWN <const> = { 'isdead', 'inlaststand', 'ishandcuffed' }
+local was = {}
+
+RegisterNetEvent('QBCore:Player:SetPlayerData', function(data)
+    local metadata = type(data) == 'table' and data.metadata
+    if type(metadata) ~= 'table' then return end
+
+    local close = false
+
+    for i = 1, #DOWN do
+        local key = DOWN[i]
+        local now = metadata[key] == true
+
+        if now and not was[key] then close = true end
+        was[key] = now
+    end
+
+    if not close then return end
+
+    closeScreens()
+    CoreLog('dps_core', 'screens closed: the player went down, died or was cuffed')
+end)
 
 -- The Esc guard. While any screen holds the keyboard, Esc belongs to that screen and never
 -- opens the pause menu behind it. It is held for half a second after the screen closes, so the
