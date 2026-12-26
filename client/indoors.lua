@@ -5,7 +5,7 @@
 -- House and room scripts already say when a player goes in and comes out, with the two events
 -- every housing script uses:
 --
---   qb-weathersync:client:DisableSync     going inside (an hour may be given, to hold the clock there)
+--   qb-weathersync:client:DisableSync     going inside (a daytime hour may be given, for a photo booth)
 --   qb-weathersync:client:EnableSync      back outside
 --
 -- This file answers them. Inside: clear weather, no rain, and no sun or moon light, for that
@@ -13,7 +13,7 @@
 -- light and the clock go back to whatever the world is doing.
 --
 -- An ask that names a daytime hour (6 to 19) wants that daylight, as the photo booths do, so the
--- sun is left on for it.
+-- sun is left on for it and the clock is held there. For any other ask the clock is left alone.
 --
 -- Scripts can ask more than once (the house, then a room in it), so the asks are counted and
 -- everything only comes back when the last one lets go.
@@ -82,8 +82,11 @@ end
 
 local function inside(hour)
     holds = holds + 1
-    if type(hour) == 'number' and hour >= 0 and hour <= 23 then holdClock(hour) end
-    if wantsDark(hour) then
+    -- no hold for a night hour: the game pulls the clock back to the world's time, and the whole shell
+    -- flashes between the two (seen 20, 24 and 26 Dec 2026). The light setting keeps the sun out by itself
+    if not wantsDark(hour) then
+        holdClock(hour)
+    else
         darkHolds = darkHolds + 1
         if darkHolds == 1 then
             SetExtraTimecycleModifier(SEALED)
