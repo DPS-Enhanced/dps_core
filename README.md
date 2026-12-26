@@ -95,7 +95,7 @@ two events every housing script already sends:
 
 | Event | What dps_core does |
 |---|---|
-| `qb-weathersync:client:DisableSync` | Clear weather, no rain, and no sun or moon light, for that player only. Give an hour (0 to 23) to hold the clock there too; it is held for the whole stay. |
+| `qb-weathersync:client:DisableSync` | Clear weather, no rain, and no sun or moon light, for that player only. The clock is left alone. Give a daytime hour (6 to 19) to hold the clock there and keep the sun. |
 | `qb-weathersync:client:EnableSync` | The weather, the light and the clock go back to what the world is doing. |
 
 The shell's own lamps and lit windows are not touched; only the light from the sky is switched
@@ -399,6 +399,9 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.6** Shells no longer flash. The clock was held at midnight inside some of them, and the game kept
+  pulling it back to the world's time. A night hour is not held any more, for any script. Not seen in
+  game yet.
 - **0.9.5** A player who goes down, dies or is cuffed loses every open screen. F10 also ends a
   skill check and a progress bar. `/dpslogs` goes back to the list after a line is read. Not
   seen in game yet.
