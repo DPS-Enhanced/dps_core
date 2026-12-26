@@ -99,7 +99,10 @@ two events every housing script already sends:
 | `qb-weathersync:client:EnableSync` | The weather, the light and the clock go back to what the world is doing. |
 
 The shell's own lamps and lit windows are not touched; only the light from the sky is switched
-off. That is done with one light setting, `dps_sealed`, in `data/timecycle_dps.xml`. An ask that
+off. That is done with one light setting, `dps_sealed`, in `data/timecycle_dps.xml`. A soft warm
+light, the same at noon and at midnight, takes the place of the daylight, so a shell with no lamps
+of its own is not black (0.9.7, not seen in game yet). For a brighter or darker room, change the two
+`light_natural_amb_..._intensity` lines in that file; the game's own noon sky is about 5.0. An ask that
 names a daytime hour (6 to 19) keeps the sun, because a script that asks for noon wants daylight
 (the photo booths do).
 
@@ -399,6 +402,9 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.7** No daylight inside shells. The sun was already off, but many shells are built to take the
+  light of the sky as well, so at noon they stood in full daylight. That light is off now too. Not seen
+  in game yet.
 - **0.9.6** Shells no longer flash. The clock was held at midnight inside some of them, and the game kept
   pulling it back to the world's time. A night hour is not held any more, for any script. Not seen in
   game yet.
