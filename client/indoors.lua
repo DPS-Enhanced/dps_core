@@ -8,8 +8,10 @@
 --   qb-weathersync:client:DisableSync     going inside (a daytime hour may be given, for a photo booth)
 --   qb-weathersync:client:EnableSync      back outside
 --
--- This file answers them. Inside: clear weather, no rain, and no sun or moon light, for that
--- player only. The shell's own lamps and lit windows are not touched. Outside: the weather, the
+-- This file answers them. Inside: clear weather, no rain, no sun or moon, and no daylight from the
+-- sky, for that player only. A soft warm light that is the same at noon and at midnight takes the
+-- sky's place, so a shell with no lamps is not black. The shell's own lamps and lit windows are not
+-- touched. Outside: the weather, the
 -- light and the clock go back to whatever the world is doing.
 --
 -- An ask that names a daytime hour (6 to 19) wants that daylight, as the photo booths do, so the
@@ -18,7 +20,7 @@
 -- Scripts can ask more than once (the house, then a room in it), so the asks are counted and
 -- everything only comes back when the last one lets go.
 
--- The light setting in data/timecycle_dps.xml that turns the sun and the moon off.
+-- The light setting in data/timecycle_dps.xml that turns the sun, the moon and the daylight off.
 local SEALED <const> = 'dps_sealed'
 
 local holds = 0
@@ -26,7 +28,7 @@ local darkHolds = 0
 local heldHour = nil
 local clockToken = 0
 
----Whether an ask wants the sun and the moon off: every ask but one for a daytime hour.
+---Whether an ask wants the sun, the moon and the daylight off: every ask but one for a daytime hour.
 local function wantsDark(hour)
     return type(hour) ~= 'number' or hour < 6 or hour >= 20
 end
