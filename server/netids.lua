@@ -12,6 +12,7 @@ local SLOTS <const> = 12            -- and kept for two minutes
 local MANY <const> = 100            -- this many made by one player in one step is written down
 local QUIET_MS <const> = 60000      -- at most one warning a minute for each player
 local TOP <const> = 8
+local SHORT_MS <const> = 5000       -- gone again this fast is counted apart
 
 local KIND <const> = { [1] = 'ped', [2] = 'vehicle', [3] = 'object' }
 
@@ -20,11 +21,16 @@ local KIND <const> = { [1] = 'ped', [2] = 'vehicle', [3] = 'object' }
 ---@field made integer
 ---@field gone integer
 ---@field warned integer
----@field slots table<integer, { id: integer, made: integer, what: table<string, integer> }>
+---@field slots table<integer, NetSlot>
+
+---@class NetSlot
+---@field id integer
+---@field made integer
+---@field what table<string, { n: integer, short: integer }>
 
 ---@type table<integer, NetCount>
 local players = {}
----@type table<integer, integer> entity handle -> the player whose game made it
+---@type table<integer, { src: integer, at: integer, row: { n: integer, short: integer } }> by entity handle
 local born = {}
 
 ---@param level 'info' | 'warn'
@@ -63,19 +69,29 @@ local function most(count, now)
     for _, slot in pairs(count.slots) do
         if slot.id > oldest then
             made += slot.made
-            for what, n in pairs(slot.what) do sum[what] = (sum[what] or 0) + n end
+            for what, row in pairs(slot.what) do
+                local all = sum[what]
+                if not all then
+                    all = { what = what, n = 0, short = 0 }
+                    sum[what] = all
+                end
+                all.n += row.n
+                all.short += row.short
+            end
         end
     end
 
     local list = {}
-    for what, n in pairs(sum) do list[#list + 1] = { what = what, n = n } end
+    for _, all in pairs(sum) do list[#list + 1] = all end
     table.sort(list, function(a, b)
         if a.n ~= b.n then return a.n > b.n end
         return a.what < b.what
     end)
 
     local lines = {}
-    for i = 1, math.min(TOP, #list) do lines[i] = ('  %d x %s'):format(list[i].n, list[i].what) end
+    for i = 1, math.min(TOP, #list) do
+        lines[i] = ('  %d x %s, %d gone within 5 s'):format(list[i].n, list[i].what, list[i].short)
+    end
     return lines, made
 end
 
@@ -103,12 +119,18 @@ AddEventHandler('entityCreating', function(entity)
         count.slots[id % SLOTS] = slot
     end
 
-    local what = ('%s model %d, %s'):format(KIND[GetEntityType(entity)] or 'entity', GetEntityModel(entity),
-        GetEntityScript(entity) or ('the game itself, population type %d'):format(GetEntityPopulationType(entity)))
-    slot.what[what] = (slot.what[what] or 0) + 1
+    local script = GetEntityScript(entity)
+    if not script or script == '' then script = ('the game itself, population type %d'):format(GetEntityPopulationType(entity)) end
+    local what = ('%s model %d, %s'):format(KIND[GetEntityType(entity)] or 'entity', GetEntityModel(entity), script)
+    local row = slot.what[what]
+    if not row then
+        row = { n = 0, short = 0 }
+        slot.what[what] = row
+    end
+    row.n += 1
     slot.made += 1
     count.made += 1
-    born[entity] = src
+    born[entity] = { src = src, at = now, row = row }
 
     if slot.made >= MANY and now - count.warned >= QUIET_MS then
         count.warned = now
@@ -117,10 +139,11 @@ AddEventHandler('entityCreating', function(entity)
 end)
 
 AddEventHandler('entityRemoved', function(entity)
-    local src = born[entity]
-    if not src then return end
+    local one = born[entity]
+    if not one then return end
     born[entity] = nil
-    if players[src] then players[src].gone += 1 end
+    if GetGameTimer() - one.at <= SHORT_MS then one.row.short += 1 end
+    if players[one.src] then players[one.src].gone += 1 end
 end)
 
 AddEventHandler('playerDropped', function(reason)
@@ -129,7 +152,7 @@ AddEventHandler('playerDropped', function(reason)
     -- An empty count is written too: then the net IDs did not go to entities.
     report(src, countOf(src), kicked and 'warn' or 'info', kicked and 'was kicked, no net IDs left' or 'left')
     players[src] = nil
-    for entity, owner in pairs(born) do
-        if owner == src then born[entity] = nil end
+    for entity, one in pairs(born) do
+        if one.src == src then born[entity] = nil end
     end
 end)
