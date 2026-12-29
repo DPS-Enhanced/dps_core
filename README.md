@@ -153,6 +153,11 @@ exports.dps_core:Log('could not read the vehicle list', 'error')
 - The server takes at most 20 lines in ten seconds from one player, so a fault that repeats
   every frame cannot flood the server log. The F8 console still gets every line.
 
+### How fast the game runs
+
+With `setr dps:log 1`, one line every ten seconds: frames per second, the slowest half second, the
+place, and how many peds and vehicles are around (`client/frames.lua`). Off, it does nothing.
+
 ### Who uses up the net IDs
 
 The server kicks a player with **NetID request spam** when it has no net IDs left to give them, and
@@ -414,6 +419,7 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.9** The troubleshooting log writes the frames per second and the place. Not yet seen in game.
 - **0.9.8** The server log says what used up the net IDs when a player is kicked for it. Not yet
   seen in game.
 - **0.9.7** No daylight inside shells. The sun was already off, but many shells are built to take the
