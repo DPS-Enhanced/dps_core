@@ -177,6 +177,7 @@ has no loop and never stops an entity.
 | Call | Returns | What it does |
 |---|---|---|
 | `Dispatch(call)` | call id, or `nil` | Raises a call on the dispatch board |
+| `GameMinutes()` | whole minutes | The time players see, since the first midnight: `% 1440` is the time of day. It follows the players' games, because the weather script does not tell it. |
 | `CleanText(text, limit?)` | text, or `nil` | Cuts text down to plain characters, the way `Dispatch` does |
 | `GiveKeys(source, vehicle, quiet?)` | `true` or `false` | Gives a player the keys to a vehicle |
 | `RemoveKeys(source, vehicle, quiet?)` | `true` or `false` | Takes them away |
@@ -419,6 +420,7 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.10.0** One clock for every script: `GameMinutes()` is the time players see, `/noon` and `/time` included. Not yet seen in game.
 - **0.9.9** The troubleshooting log writes the frames per second and the place. Not yet seen in game.
 - **0.9.8** The server log says what used up the net IDs when a player is kicked for it. Not yet
   seen in game.
