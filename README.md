@@ -153,6 +153,18 @@ exports.dps_core:Log('could not read the vehicle list', 'error')
 - The server takes at most 20 lines in ten seconds from one player, so a fault that repeats
   every frame cannot flood the server log. The F8 console still gets every line.
 
+### Who uses up the net IDs
+
+The server kicks a player with **NetID request spam** when it has no net IDs left to give them, and
+does not say what took them. `server/netids.lua` counts the networked entities each player's game
+makes. It writes a warning in the server log, with the place, the models and the scripts, when
+
+- one player makes 100 or more in ten seconds (at most one warning a minute), or
+- a player is kicked for it. The last two minutes are written.
+
+With `setr dps:log 1` it writes the same when anybody leaves, to compare with. It only counts. It
+has no loop and never stops an entity.
+
 ## The calls
 
 ### Server
@@ -402,6 +414,8 @@ A player's game names two of them itself, in `client/main.lua`: `qbx_vehiclekeys
 
 ## Recent changes
 
+- **0.9.8** The server log says what used up the net IDs when a player is kicked for it. Not yet
+  seen in game.
 - **0.9.7** No daylight inside shells. The sun was already off, but many shells are built to take the
   light of the sky as well, so at noon they stood in full daylight. That light is off now too. Not seen
   in game yet.
