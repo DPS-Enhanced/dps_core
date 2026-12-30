@@ -5,7 +5,7 @@ lua54 'yes'
 name 'dps_core'
 author 'DPS Enhanced'
 description 'The DPS service layer: one way to raise a dispatch call, hand out vehicle keys, move items, read fuel, read injuries, report what happened and keep a department account, so DPS resources never name the script underneath.'
-version '0.9.9'
+version '0.10.0'
 repository 'https://github.com/DPS-Enhanced/dps_core'
 license 'GPL-3.0-or-later'
 
@@ -23,6 +23,7 @@ server_scripts {
     'server/log.lua',
     'server/netids.lua',
     'server/record.lua',
+    'server/clock.lua',
     'server/postal.lua',
 }
 
@@ -36,6 +37,7 @@ client_scripts {
     'client/postal.lua',
     'client/aiservices.lua',
     'client/frames.lua',
+    'client/clock.lua',
 }
 
 -- The postal codes. Listed so a player's game can read the file as well as the server.
